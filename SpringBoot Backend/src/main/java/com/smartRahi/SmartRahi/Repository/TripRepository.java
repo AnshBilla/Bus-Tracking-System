@@ -31,5 +31,26 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     Optional<Trip> findByGtfsTripId(String gtfsTripId);
     Optional<Trip> findByBusAndStatus(Bus bus, TripStatus status);
     Optional<Trip> findByDriverAndStatus(Driver driver, TripStatus status);
-
+    @Query("""
+            SELECT t FROM Trip t
+            LEFT JOIN FETCH t.route
+            LEFT JOIN FETCH t.bus
+            LEFT JOIN FETCH t.driver
+            LEFT JOIN FETCH t.tripStops ts
+            LEFT JOIN FETCH ts.stop
+            WHERE t.tripId = :tripId
+            ORDER BY ts.stopSequence ASC
+            """)
+    Optional<Trip> findByIdWithDetails(@Param("tripId") UUID tripId);
+    @Query("""
+            SELECT t FROM Trip t
+            LEFT JOIN FETCH t.route
+            LEFT JOIN FETCH t.bus
+            LEFT JOIN FETCH t.driver
+            LEFT JOIN FETCH t.tripStops ts
+            LEFT JOIN FETCH ts.stop
+            WHERE t.gtfsTripId = :gtfsTripId
+            ORDER BY ts.stopSequence ASC
+            """)
+    Optional<Trip> findByGtfsTripIdWithDetails(@Param("gtfsTripId") String gtfsTripId);
 }

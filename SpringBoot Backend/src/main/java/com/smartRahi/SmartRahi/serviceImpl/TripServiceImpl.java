@@ -46,7 +46,7 @@ public class TripServiceImpl implements TripService {
     @Override
     @Transactional(readOnly = true)
     public TripResponse getTripById(UUID tripId) {
-        Trip trip = tripRepository.findById(tripId)
+        Trip trip = tripRepository.findByIdWithDetails(tripId)
                 .orElseThrow(() -> new RuntimeException("Trip not found"));
         return TripMapper.toResponse(trip);
     }
@@ -54,7 +54,7 @@ public class TripServiceImpl implements TripService {
     @Override
     @Transactional(readOnly = true)
     public TripResponse getTripByGtfsId(String gtfsTripId) {
-        Trip trip = tripRepository.findByGtfsTripId(gtfsTripId)
+        Trip trip = tripRepository.findByGtfsTripIdWithDetails(gtfsTripId)
                 .orElseThrow(() -> new RuntimeException("Trip with GTFS ID not found"));
         return TripMapper.toResponse(trip);
     }
