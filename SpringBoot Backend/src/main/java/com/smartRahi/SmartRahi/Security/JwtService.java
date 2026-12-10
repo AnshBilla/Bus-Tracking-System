@@ -1,17 +1,19 @@
 package com.smartRahi.SmartRahi.Security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
 import java.time.Instant;
-import java.util.Date;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 // Service for generating, parsing, and validating JWT access and refresh tokens using a secret key and configurable expiration times.
 @Service
@@ -32,7 +34,7 @@ public class JwtService {
     }
 
     // Extract all claims from a token
-    private Claims extractAllClaims(String token) {
+    public Claims extractAllClaims(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey())
                 .build()
@@ -64,15 +66,21 @@ public class JwtService {
 
     // Generate standard access token
     public String generateAccessToken(UserDetails user) {
-        return buildToken(Map.of("roles", user.getAuthorities()), user.getUsername(), accessTokenMs);
+        List<String> roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+        return buildToken(Map.of("roles", roles), user.getUsername(), accessTokenMs);
     }
 
     // Generate guest access token (never expires)
     public String generateGuestAccessToken(UserDetails user) {
         Instant now = Instant.now();
+        List<String> roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
         return Jwts.builder()
                 .setSubject(user.getUsername())
-                .claim("roles", "GUEST")
+                .claim("roles", roles)
                 .setIssuedAt(Date.from(now))
                 // ❌ No expiration set => token never expires
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
@@ -94,5 +102,33 @@ public class JwtService {
                 .setExpiration(Date.from(now.plusMillis(expirationMs)))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+    public List<SimpleGrantedAuthority> extractAuthorities(Claims claims){
+        Object rolesClaim = claims.get("roles");
+        if(rolesClaim == null){
+            return List.of();
+        }
+        if(rolesClaim instanceof String roleStr){
+            String normalized = roleStr.startsWith("ROLE_") ? roleStr : "ROLE_" + roleStr.toUpperCase();
+            return List.of(new SimpleGrantedAuthority(normalized));
+        }
+        if (rolesClaim instanceof Collection<?> rolesList){
+            return rolesList.stream()
+                    .map(item -> {
+                        if (item instanceof String s) {
+                            return s.startsWith("ROLE_") ? s : "ROLE_" + s.toUpperCase();
+                        }
+                        if (item instanceof Map<?,?> map &&  map.get("authority") != null){
+                            return map.get("authority").toString();
+                        }
+                        return null;
+
+                    })
+                    .filter(Objects::nonNull)
+                    .map(SimpleGrantedAuthority::new)
+                    .toList();
+
+        }
+        return List.of();
     }
 }

@@ -1,9 +1,12 @@
 package com.smartRahi.SmartRahi.Security;
 
 // Filters incoming requests to validate JWT tokens and set authentication in the security context, skipping /api/auth/ endpoints.
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -11,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import java.io.IOException;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -31,7 +35,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String authHeader = req.getHeader("Authorization");
         final String token;
-        final String username;
+        final Claims claims;
+
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             chain.doFilter(req, res);
@@ -40,20 +45,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         token = authHeader.substring(7);
         try {
-            username = jwtService.extractUsername(token);
+            claims = jwtService.extractAllClaims(token);
         } catch (Exception e) {
             chain.doFilter(req, res);
             return;
         }
-
+        String username = claims.getSubject();
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails ud = userDetailsService.loadUserByUsername(username);
-            if (jwtService.isTokenValid(token, ud)) {
-                var authToken = new UsernamePasswordAuthenticationToken(
-                        ud, null, ud.getAuthorities()
-                );
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
+            List<SimpleGrantedAuthority> authorities = jwtService.extractAuthorities(claims);
+
+            UserDetails principal  = User.withUsername(username)
+                    .password("")
+                    .authorities(authorities)
+                    .build();
+            var authToken = new UsernamePasswordAuthenticationToken(principal, null, authorities);
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+
         }
         chain.doFilter(req, res);
     }
