@@ -14,6 +14,8 @@ import com.smartRahi.SmartRahi.Services.JourneyPlannerService;
 // Baaki imports
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +48,7 @@ public class JourneyPlannerServiceImpl implements JourneyPlannerService {
         log.info("Planning journey from {} to {}", fromStopName, toStopName);
 
         // 1. Sidhe TripStopRepository se direct trips dhoondhein
-        List<Object[]> tripPairs = tripStopRepository.findDirectTripPairsByName(fromStopName, toStopName);
+        List<Object[]> tripPairs = tripStopRepository.findDirectTripPairsByName(fromStopName, toStopName, PageRequest.of(0, 30));
 
         if (tripPairs.isEmpty()) {
             log.info("No direct trips found between {} and {}", fromStopName, toStopName);

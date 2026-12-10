@@ -15,6 +15,8 @@ import com.smartRahi.SmartRahi.Services.StopService;
 import com.smartRahi.SmartRahi.Util.HaversineUtil;
 import com.smartRahi.SmartRahi.mapper.StopMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -156,7 +158,7 @@ public class StopServiceImpl implements StopService {
             return Collections.emptyList(); // Return empty if query is blank
         }
         // Behtar search method ko call karein (OrderByLength)
-        List<Stop> foundStops = stopRepository.findByNameContainingIgnoreCaseOrderByLength(query.trim());
+        List<Stop> foundStops = stopRepository.findByNameContainingIgnoreCaseOrderByLength(query.trim(), PageRequest.of(0, 20));
 
         // Map the results to DTOs
         return foundStops.stream()

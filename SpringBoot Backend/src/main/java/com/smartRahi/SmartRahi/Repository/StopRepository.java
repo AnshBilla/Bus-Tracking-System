@@ -2,6 +2,7 @@ package com.smartRahi.SmartRahi.Repository;
 
 import com.smartRahi.SmartRahi.Entity.Stop;
 import com.smartRahi.SmartRahi.Repository.Projections.NearbyStopProjection;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +54,7 @@ public interface StopRepository extends JpaRepository<Stop, UUID> {
     @Query("SELECT s FROM Stop s WHERE lower(s.stopName) LIKE lower(concat('%', :query, '%')) " +
             "ORDER BY length(s.stopName) ASC")
     List<Stop> findByNameContainingIgnoreCaseOrderByLength(
-            @Param("query") String query
+            @Param("query") String query,
+            Pageable pageable
     );
 }

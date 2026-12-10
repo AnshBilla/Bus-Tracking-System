@@ -1,6 +1,7 @@
 package com.smartRahi.SmartRahi.Repository; // Aapka package
 
 import com.smartRahi.SmartRahi.Entity.TripStop; // Aapki entity
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -44,10 +45,12 @@ public interface TripStopRepository extends JpaRepository<TripStop, Long> { // A
             "JOIN FETCH ts1.trip t JOIN FETCH t.route JOIN FETCH ts1.stop JOIN FETCH ts2.stop " +
             "WHERE ts1.stop.stopName = :fromStopName " +
             "AND ts2.stop.stopName = :toStopName " +
-            "AND ts1.stopSequence < ts2.stopSequence")
+            "AND ts1.stopSequence < ts2.stopSequence " +
+            "ORDER BY ts1.expectedDepartureTime ASC")
     List<Object[]> findDirectTripPairsByName(
             @Param("fromStopName") String fromStopName,
-            @Param("toStopName") String toStopName
+            @Param("toStopName") String toStopName,
+            Pageable pageable
     );
 
     Optional<TripStop> findByTrip_GtfsTripIdAndStop_StopId(String gtfsTripId, String stopId);
